@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Метрики Саратовского кластера — дашборд</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f1ede4; --bg2:#e9e3d6; --surface:#fffdf8; --surface2:#fbf8f1;
+  --ink:#1c1813; --muted:#766e60; --faint:#a59c8c;
+  --line:rgba(28,24,19,.09); --line2:rgba(28,24,19,.05);
+  --accent:#dd4a16; --accent-soft:#fbe7da;
+  --good:#2f8a4a; --good-soft:#e3f1e6;
+  --warn:#c77a09; --warn-soft:#f8ecd4;
+  --bad:#c23030; --bad-soft:#f7e0df;
+  --shadow:0 1px 2px rgba(28,24,19,.05),0 8px 24px rgba(28,24,19,.06);
+  --c0:#f9612e; --c1:#0fa3b8; --c2:#5b6ef5; --c3:#1fb573; --c4:#efa70d; --c5:#9b59e0; --c6:#ec4f8e;
+}
+html[data-theme="dark"]{
+  --bg:#15120d; --bg2:#1b1812; --surface:#211d16; --surface2:#272219;
+  --ink:#f1ebde; --muted:#a59b88; --faint:#6f6759;
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.05);
+  --accent:#f2682f; --accent-soft:#3a2317;
+  --good:#5cc777; --good-soft:#1d3324;
+  --warn:#e6a73a; --warn-soft:#352a14;
+  --bad:#e8635f; --bad-soft:#3a201f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.4);
+  --c0:#ff7a47; --c1:#2dd4ef; --c2:#8b95ff; --c3:#3fe08f; --c4:#ffc24d; --c5:#c08aff; --c6:#ff77aa;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);
+  line-height:1.45;-webkit-font-smoothing:antialiased;padding-bottom:60px;
+  background-image:radial-gradient(var(--line2) 1px,transparent 1px);background-size:22px 22px}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1380px;margin:0 auto;padding:0 22px}
+
+header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.head-top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:16px 0 12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:46px;height:46px;border-radius:11px;flex:none;background:linear-gradient(135deg,var(--accent),#b83a0f);
+  display:grid;place-items:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.logo::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(255,255,255,.12) 5px 6px)}
+.logo span{font-family:'Archivo';font-weight:900;color:#fff;font-size:22px;z-index:1;letter-spacing:-1px}
+h1{font-family:'Archivo';font-weight:800;font-size:22px;letter-spacing:-.5px;line-height:1.05}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.sub b{color:var(--ink);font-weight:600}
+.head-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ctl{display:flex;flex-direction:column;gap:3px}
+.ctl label{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--faint);font-weight:600;padding-left:2px}
+select,input[type=text],input.fld{font-family:inherit;font-size:13px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:9px;padding:7px 10px;outline:none;transition:border-color .15s}
+select:hover,input[type=text]:hover{border-color:var(--accent)}
+input[type=text]{min-width:170px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+.seg button{font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);background:none;border:none;padding:5px 11px;border-radius:6px;cursor:pointer;transition:.15s}
+.seg button.on{background:var(--accent);color:#fff}
+.iconbtn{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:16px;display:grid;place-items:center;color:var(--ink);transition:.15s}
+.iconbtn:hover{border-color:var(--accent)}
+.btn{font-family:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  padding:8px 13px;border-radius:9px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.pri:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad-soft)}
+.btn.danger:hover{border-color:var(--bad);background:var(--bad-soft)}
+.btn.sm{padding:5px 9px;font-size:11.5px;border-radius:8px}
+
+/* edit toolbar */
+.editbar{display:none;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin:0 0 4px;
+  background:var(--accent-soft);border:1px solid var(--line);border-radius:12px}
+.editbar.on{display:flex}
+.editbar .eb-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--accent);margin-right:2px}
+.editbar .sp{flex:1}
+
+.tabs{display:flex;gap:4px;padding:10px 0 14px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{font-family:'Archivo';font-weight:600;font-size:13.5px;white-space:nowrap;padding:8px 15px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;transition:.15s;display:flex;align-items:center;gap:7px}
+.tab .cnt{font-family:'IBM Plex Mono';font-size:10.5px;background:var(--bg2);color:var(--faint);padding:1px 6px;border-radius:99px}
+.tab:hover{border-color:var(--accent);color:var(--ink)}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab.on .cnt{background:rgba(255,255,255,.18);color:inherit}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:13px;margin:6px 0 22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:15px 16px 13px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease;animation:kpiIn .5s ease both}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 4px 10px rgba(28,24,19,.07),0 18px 40px rgba(28,24,19,.12)}
+@keyframes kpiIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 35%,transparent))}
+.kpi.s-good::before{background:linear-gradient(90deg,var(--good),color-mix(in srgb,var(--good) 30%,transparent))}
+.kpi.s-warn::before{background:linear-gradient(90deg,var(--warn),color-mix(in srgb,var(--warn) 30%,transparent))}
+.kpi.s-bad::before{background:linear-gradient(90deg,var(--bad),color-mix(in srgb,var(--bad) 30%,transparent))}
+.kpi .k-name{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.25;min-height:29px}
+.k-mid{display:flex;align-items:center;gap:13px;margin-top:8px}
+.k-gauge{flex:none;width:60px;height:60px;position:relative}
+.k-gauge .gtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'IBM Plex Mono';font-weight:700;font-size:13px;line-height:1}
+.k-gauge .gtxt small{font-size:8px;font-weight:600;color:var(--faint);margin-top:1px}
+.k-info{flex:1;min-width:0}
+.kpi .k-val{font-family:'IBM Plex Mono';font-weight:600;font-size:23px;letter-spacing:-.5px;display:flex;align-items:baseline;gap:4px;line-height:1}
+.kpi .k-unit{font-size:11px;color:var(--faint);font-weight:500}
+.k-delta{font-family:'IBM Plex Mono';font-weight:600;display:inline-flex;align-items:center;gap:3px;font-size:11.5px;margin-top:5px}
+.k-delta.up{color:var(--good)} .k-delta.down{color:var(--bad)} .k-delta.flat{color:var(--faint)}
+.k-spark{margin-top:9px;height:30px}
+.k-spark svg{width:100%;height:30px;display:block;overflow:visible}
+.k-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px}
+.k-target{font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--bg2);color:var(--muted)}
+.k-target.hit{background:var(--good-soft);color:var(--good)} .k-target.miss{background:var(--bad-soft);color:var(--bad)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:16px 17px 12px;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease}
+.panel:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(28,24,19,.06),0 16px 36px rgba(28,24,19,.1)}
+.p-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:4px}
+.p-title{font-family:'Archivo';font-weight:600;font-size:15px;letter-spacing:-.2px;line-height:1.2;display:flex;align-items:center;gap:7px}
+.p-title .acts{display:none;gap:4px}
+.editing .p-title .acts{display:inline-flex}
+.miniact{width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:var(--surface2);cursor:pointer;font-size:12px;display:grid;place-items:center;color:var(--muted)}
+.miniact:hover{border-color:var(--accent);color:var(--accent)}
+.p-meta{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.chip{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg2);color:var(--muted)}
+.chip.tgt{background:var(--accent-soft);color:var(--accent)}
+.p-latest{text-align:right;flex:none}
+.p-latest .pl-val{font-family:'IBM Plex Mono';font-weight:600;font-size:20px;letter-spacing:-.5px;white-space:nowrap}
+.p-latest .pl-d{font-family:'IBM Plex Mono';font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:2px}
+.pl-d.up{color:var(--good)} .pl-d.down{color:var(--bad)} .pl-d.flat{color:var(--faint)}
+.legend{display:flex;flex-wrap:wrap;gap:5px 9px;margin:6px 0 4px}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink);cursor:pointer;padding:2px 4px;border-radius:6px;transition:.12s;user-select:none}
+.lg:hover{background:var(--bg2)} .lg.off{opacity:.34}
+.lg .sw{width:11px;height:11px;border-radius:3px;flex:none}
+.lg .sw.dash{background:transparent !important;border:1.5px dashed currentColor;border-radius:2px}
+.chart-box{position:relative;width:100%}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart .ln{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 3px 5px color-mix(in srgb, currentColor 30%, transparent))}
+.chart .ln.draw{stroke-dasharray:2000;stroke-dashoffset:2000;animation:draw 1.05s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.chart .ar{animation:rise .85s ease .15s both}
+@keyframes rise{from{opacity:0}to{opacity:1}}
+.chart .pt{animation:pop2 .35s ease both}
+.chart .pt.lastpt{filter:drop-shadow(0 0 5px color-mix(in srgb, currentColor 60%, transparent))}
+@keyframes pop2{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+.chart .barr{animation:grow .6s cubic-bezier(.4,0,.2,1) both;transform-box:fill-box;transform-origin:bottom}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.chart .vlabel{fill:var(--ink);font-family:'IBM Plex Mono';font-weight:600;font-size:10px}
+.chart .vlabel-bg{fill:var(--surface);opacity:.82}
+.gridline{stroke:var(--line);stroke-width:1}
+.zeroline{stroke:var(--line);stroke-width:1.4}
+.targetline{stroke:var(--accent);stroke-width:1.4;stroke-dasharray:5 4;opacity:.8}
+.axislbl{fill:var(--faint);font-family:'IBM Plex Mono';font-size:9.5px}
+.axislbl.r{fill:var(--c1)}
+.hguide{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:0}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:9px;padding:8px 10px;font-size:11.5px;opacity:0;transition:opacity .1s;z-index:20;min-width:130px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.tip .tw{font-family:'IBM Plex Mono';font-weight:600;font-size:11px;margin-bottom:5px;opacity:.8}
+.tip .tr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}
+.tip .tr .tl{display:flex;align-items:center;gap:5px}
+.tip .tr .td{width:8px;height:8px;border-radius:2px;flex:none}
+.tip .tr .tv{font-family:'IBM Plex Mono';font-weight:600}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 20px;font-size:14px}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(20,16,10,.5);backdrop-filter:blur(3px);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.overlay.on{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.3);width:100%;max-width:760px;animation:pop .16s ease}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.m-head h3{font-family:'Archivo';font-weight:700;font-size:17px}
+.m-body{padding:18px 20px;max-height:64vh;overflow:auto}
+.m-foot{display:flex;gap:9px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.frow{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:150px}
+.field label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.field input,.field select{font-family:inherit;font-size:13px;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;user-select:none}
+.chk input{width:16px;height:16px;accent-color:var(--accent)}
+.sec-t{font-family:'Archivo';font-weight:600;font-size:13px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.srow{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.srow input.fld{flex:1}
+.dtable{width:100%;border-collapse:collapse;font-size:12.5px}
+.dtable th,.dtable td{border:1px solid var(--line);padding:4px}
+.dtable th{background:var(--surface2);font-weight:600;color:var(--muted);font-size:11px;position:sticky;top:0;text-align:left;white-space:nowrap}
+.dtable td:first-child,.dtable th:first-child{position:sticky;left:0;background:var(--surface2);white-space:nowrap}
+.cell{width:90px;font-family:'IBM Plex Mono';font-size:12px;border:none;background:transparent;color:var(--ink);padding:4px 5px;outline:none}
+.cell:focus{background:var(--accent-soft);border-radius:4px}
+.tbl-scroll{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:10px}
+
+/* embedded spreadsheet view */
+.tableview{display:none}
+.tableview.on{display:block}
+.tv-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:2px 0 14px}
+.tv-bar .hint2{font-size:12px;color:var(--muted);flex:1;min-width:200px}
+.tv-scroll{overflow:auto;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow);max-height:72vh}
+.gtable{border-collapse:separate;border-spacing:0;font-size:12.5px;width:max-content}
+.gtable th,.gtable td{border-bottom:1px solid var(--line);border-right:1px solid var(--line2);white-space:nowrap}
+.gtable thead th{position:sticky;top:0;z-index:3;background:var(--surface2);font-weight:600;color:var(--muted);font-size:11px;text-align:center;padding:9px 8px;font-family:'IBM Plex Mono'}
+.gtable thead th .wk{display:block;font-size:10.5px}
+.gtable thead th .ico{cursor:pointer;color:var(--accent);font-size:14px}
+.gtable .lcol{position:sticky;left:0;z-index:2;background:var(--surface);text-align:left;min-width:248px;max-width:248px;padding:6px 12px 6px 14px;border-right:1px solid var(--line)}
+.gtable thead th.lcol{z-index:5;left:0}
+.gtable thead th.tcol{left:248px;z-index:5}
+.gtable .tcol{position:sticky;left:248px;z-index:2;background:var(--surface);border-right:1px solid var(--line)}
+.blockrow td{background:var(--bg2);font-family:'Archivo';font-weight:700;font-size:12px;letter-spacing:.3px;color:var(--ink);padding:7px 14px;position:sticky;left:0;z-index:2;text-transform:uppercase}
+.lc-in{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lc-txt .mn{font-weight:600;font-size:12.5px;line-height:1.2}
+.lc-txt .sl{color:var(--muted);font-size:10.5px;font-family:'IBM Plex Mono'}
+.lc-edit{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--surface2);cursor:pointer;font-size:11px;color:var(--muted);flex:none;display:grid;place-items:center}
+.lc-edit:hover{border-color:var(--accent);color:var(--accent)}
+.gcell{width:96px;border:none;background:transparent;font-family:'IBM Plex Mono';font-size:12px;text-align:right;padding:7px 9px;color:var(--ink);outline:none}
+.gcell::placeholder{color:var(--faint)}
+.gcell:focus{background:var(--accent-soft)}
+.gcell.last{box-shadow:inset 0 0 0 1px var(--line)}
+.tgtcell{width:78px;border:none;background:transparent;font-family:'IBM Plex Mono';font-size:12px;text-align:right;padding:7px 9px;color:var(--accent);outline:none}
+.tgtcell:focus{background:var(--accent-soft)}
+.addcol{cursor:pointer;color:var(--accent);text-align:center}
+.manage-grp{margin-bottom:14px}
+.manage-grp h4{font-family:'Archivo';font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--surface2)}
+.mrow.hid{opacity:.55}
+.mrow .mn{font-size:13px;font-weight:500}
+.mrow .ma{display:flex;gap:6px}
+.hint{font-size:12px;color:var(--muted);background:var(--surface2);border:1px dashed var(--line);border-radius:9px;padding:10px 12px;margin-bottom:14px;line-height:1.5}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+  padding:11px 18px;border-radius:11px;font-size:13px;font-weight:500;z-index:200;opacity:0;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{max-width:1380px;margin:34px auto 0;padding:18px 22px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.head-top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head-top">
+      <div class="brand">
+        <div class="logo"><span>СК</span></div>
+        <div>
+          <h1>Метрики Саратовского кластера</h1>
+          <div class="sub">Недельный мониторинг · период <b id="periodLbl">—</b> · <b id="metricCount">0</b> показателей</div>
+        </div>
+      </div>
+      <div class="head-tools">
+        <div class="ctl"><label>Период с</label><select id="fromSel"></select></div>
+        <div class="ctl"><label>по</label><select id="toSel"></select></div>
+        <div class="ctl"><label>Вид</label><div class="seg" id="viewSeg"><button data-v="dash" class="on">Дашборд</button><button data-v="table">Таблица</button></div></div>
+        <div class="ctl"><label>График</label><div class="seg" id="chartType"><button data-t="line" class="on">Линии</button><button data-t="bar">Столбцы</button></div></div>
+        <div class="ctl"><label>Цели</label><div class="seg" id="tgtToggle"><button data-on="1" class="on">Показать</button><button data-on="0">Скрыть</button></div></div>
+        <div class="ctl"><label>Поиск</label><input type="text" id="search" placeholder="показатель…"></div>
+        <div class="ctl"><label>Редактор</label><button class="iconbtn" id="editBtn" title="Режим редактирования">✎</button></div>
+        <div class="ctl"><label>Тема</label><button class="iconbtn" id="theme" title="Сменить тему">◐</button></div>
+      </div>
+    </div>
+    <div class="editbar" id="editbar">
+      <span class="eb-lbl">Редактирование</span>
+      <button class="btn" id="addMetric">＋ Показатель</button>
+      <button class="btn" id="manageMetrics">◧ Показать / скрыть</button>
+      <button class="btn" id="manageWeeks">▦ Недели</button>
+      <span class="sp"></span>
+      <button class="btn pri" id="saveFile">💾 Сохранить файл</button>
+      <button class="btn" id="expJson">⤓ JSON</button>
+      <button class="btn" id="impJson">⤒ Импорт</button>
+      <button class="btn danger" id="resetBtn">↺ Сброс</button>
+      <input type="file" id="fileInput" accept=".json" style="display:none">
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid" id="grid"></div>
+  <div class="tableview" id="tableview"></div>
+</main>
+
+<footer>
+  <span>Источник: «Метрики Саратовского кластера» · данные редактируемы, сохранение — кнопкой «Сохранить файл»</span>
+  <span class="mono" id="genStamp"></span>
+</footer>
+
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*__DATA_START__*/
+const EMBEDDED_DATA = {"weeks": ["26.01-01.02", "02.02-08.02", "09.02-15.02", "16.02-22.03", "23.02-01.03", "02.03-08.03", "09.03-15.03", "16.03-22.03", "23.03-29.03", "30.03-05.04", "06.04-12.04", "13.04-19.04", "20.04-26.04", "27.04-03.05", "04.05-10.05", "11.05-17.05", "18.05-24.05", "25.05-31.05"], "blocks": [{"name": "Производство", "metrics": [{"name": "Срок выпуска заявки, дн.", "unit": "дн.", "target": 12.0, "targetPct": false, "lowerBetter": true, "series": [{"label": "", "pct": false, "values": [19.4, 13.8, 10.8, 12.7, 10.6, 14.5, 9.5, 11.3, 12.2, 11.4, 10.3, 13.0, 11.3, 11.7, 12.6, 9.2, 10.6, null]}], "isPercent": false, "mixed": false}, {"name": "Срок выпуска кроя, дн.", "unit": "дн.", "target": 2.0, "targetPct": false, "lowerBetter": true, "series": [{"label": "", "pct": false, "values": [null, null, null, 6.8, 3.1, 1.8, 3.8, 3.2, 0.9, 0.2, 2.9, 1.8, 2.9, 2.5, 3.6, 3.2, 3.0, null]}], "isPercent": false, "mixed": false}, {"name": "Выпуск в секундах", "unit": "сек.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "План", "pct": false, "values": [178800000.0, 253142857.0, 221500000.0, 221500000.0, 221500000.0, 257142857.0, 203225806.0, 204806452.0, 221500000.0, 229000000.0, 239000000.0, 239000000.0, 239000000.0, 239000000.0, 230000000.0, 230000000.0, 230000000.0, 230000000.0]}, {"label": "Факт", "pct": false, "values": [213923911.0, 187134779.0, 256263969.0, 198648300.0, 237727273.0, 201511835.0, 199493119.0, 231927787.0, 237727273.0, 209411320.0, 208393252.0, 198224410.0, 191427228.0, 226425305.0, 180225986.0, 224970943.0, 196743918.0, 269351074.0]}, {"label": "Прогноз, %", "pct": true, "values": [81.6, 80.0, 86.0, 85.0, 99.3, 78.0, 87.0, 93.0, 97.0, 70.0, 78.0, 78.0, 78.0, 35.0, 66.0, 74.0, 76.0, 88.3]}], "isPercent": false, "mixed": true}, {"name": "Выпуск кроя, шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": false, "values": [296718.0, 213585.0, 280367.0, 290449.0, 242551.0, 307081.0, 211495.0, 350991.0, 288576.0, 185457.0, 307268.0, 268666.0, 258638.0, 250448.0, 154659.0, 167467.0, 209081.0, 305918.0]}], "isPercent": false, "mixed": false}, {"name": "Выпуск ГП, шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": false, "values": [257356.0, 253113.0, 329542.0, 243135.0, 269837.0, 282449.0, 242997.0, 281851.0, 267581.0, 240646.0, 260332.0, 244450.0, 237531.0, 294177.0, 219609.0, 264244.0, 214066.0, 311106.0]}], "isPercent": false, "mixed": false}]}, {"name": "Логистика", "metrics": [{"name": "Стоимость логистики 1 л. ГП, руб.", "unit": "руб.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "Внутр", "pct": false, "values": [1.25, 1.97, 1.01, 1.93, 1.23, 1.1, 0.88, 1.8, 1.73, 1.44, 2.07, 2.0, 2.14, 1.16, 1.91, 1.34, 1.46, null]}, {"label": "Внешн", "pct": false, "values": [1.48, 2.25, 1.06, 1.74, 1.36, 0.76, 0.82, 1.16, 0.6, 0.77, null, null, null, null, null, null, null, null]}], "isPercent": false, "mixed": false}]}, {"name": "Склад сырья", "metrics": [{"name": "Оборачиваемость полотна, дн.", "unit": "дн.", "target": 14.0, "targetPct": false, "lowerBetter": true, "series": [{"label": "", "pct": false, "values": [15.4, 20.0, 23.3, 28.2, 19.6, 17.1, 17.3, 18.8, 20.9, 37.8, 23.8, 25.6, 21.3, 13.1, 22.9, 20.7, 20.0, null]}], "isPercent": false, "mixed": false}, {"name": "Оборачиваемость сезонного полотна, дн.", "unit": "дн.", "target": null, "targetPct": false, "lowerBetter": true, "series": [{"label": "", "pct": false, "values": [null, null, 13.2, 19.5, 12.8, 7.7, 15.5, 19.9, 15.0, 27.2, 16.0, 17.4, 17.5, 18.9, 29.8, 27.6, 22.5, null]}], "isPercent": false, "mixed": false}, {"name": "Запасы полотна на конец недели в кг.", "unit": "кг", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "Общие", "pct": false, "values": [123562.0, 156859.0, 203318.0, 257850.0, 264983.0, 204236.0, 209441.0, 227459.0, 260723.0, 308348.0, 266985.0, 245582.0, 208846.0, 163027.0, 169404.0, 186350.0, 213067.0, 208588.0]}, {"label": "Начёс", "pct": false, "values": [15555.0, 26404.0, 32901.0, 44135.0, 57386.0, 52701.0, 34454.0, 30574.0, 45758.0, 50297.0, 47745.0, 47745.0, 36750.0, 19411.0, 18412.0, 27300.0, 37757.0, null]}, {"label": "Петля", "pct": false, "values": [25014.0, 27183.0, 39237.0, 62477.0, 65842.0, 56557.0, 43946.0, 55233.0, 73101.0, 89136.0, 76804.0, 67047.0, 49014.0, 37129.0, 41509.0, 48889.0, 47947.0, null]}, {"label": "Кулирка", "pct": false, "values": [27356.0, 50144.0, 77720.0, 97863.0, 89122.0, 44663.0, 79962.0, 94093.0, 94625.0, 121823.0, 97364.0, 87768.0, 83268.0, 70675.0, 70751.0, 73651.0, 89517.0, null]}, {"label": "Кашкорсе/Рибана", "pct": false, "values": [55637.0, 53128.0, 53460.0, 53375.0, 52617.0, 50345.0, 51079.0, 47559.0, 47239.0, 47092.0, 45072.0, 43022.0, 39814.0, 35812.0, 38732.0, 36510.0, 37846.0, null]}], "isPercent": false, "mixed": false}, {"name": "Расход полотна за неделю, кг.", "unit": "кг", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": false, "values": [100661.0, 80930.0, 61190.0, 63934.0, 94449.0, 83820.0, 84811.0, 84515.0, 87164.0, 57135.0, 78508.0, 67272.0, 68594.0, 87206.0, 51755.0, 63129.0, 74413.0, null]}], "isPercent": false, "mixed": false}, {"name": "Экономия полотна, накопительно с нач. месяца в %", "unit": "%", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": true, "values": [4.4, 2.73, 2.47, 2.9, 2.73, 2.18, 2.7, 3.43, 4.06, 3.96, 4.2, 5.72, 6.36, 2.69, 3.28, 3.63, 4.12, 4.53]}], "isPercent": true, "mixed": false}]}, {"name": "Склад ГП", "metrics": [{"name": "Общий % локальных заказов", "unit": "%", "target": 75.0, "targetPct": true, "lowerBetter": false, "series": [{"label": "", "pct": true, "values": [50.0, 53.0, 53.0, 53.0, 55.0, 58.0, 59.0, 60.0, 62.0, 63.0, 64.0, 65.0, 64.0, 62.0, 62.0, 62.0, 63.0, null]}], "isPercent": true, "mixed": false}, {"name": "Оборачиваемость ГП, в дн.", "unit": "дн.", "target": 2.0, "targetPct": false, "lowerBetter": true, "series": [{"label": "", "pct": false, "values": [4.2, 5.0, 3.45, 4.62, 3.68, 3.74, 3.44, 3.16, 3.11, 3.92, 3.85, 3.59, 5.98, 1.6, 3.78, 3.5, 4.34, 4.68]}], "isPercent": false, "mixed": false}, {"name": "Остаток на конец недели, шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "Остаток конечный", "pct": false, "values": [357429.0, 290834.0, 210595.0, 232965.0, 231386.0, 251886.0, 307033.0, 392140.0, 249792.0, 202828.0, 182931.0, 151325.0, 239618.0, 96126.0, 135021.0, 162423.0, 179444.0, 264010.0]}, {"label": "Внут.продукт", "pct": false, "values": [110968.0, 37874.0, 104404.0, 92833.0, 182262.0, 148153.0, 180131.0, 199915.0, 222335.0, 189662.0, 132515.0, 146964.0, 173074.0, 94007.0, 132510.0, 150942.0, 136541.0, 148545.0]}, {"label": "ВЭД", "pct": false, "values": [246473.0, 252960.0, 106191.0, 140132.0, 47242.0, 101190.0, 124525.0, 192225.0, 27457.0, 13166.0, 50416.0, 4361.0, 66544.0, 2119.0, 2511.0, 11481.0, 42903.0, 115465.0]}], "isPercent": false, "mixed": false}, {"name": "Внутренний продукт в шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "Принято", "pct": false, "values": [246316.0, 241132.0, 334540.0, 243259.0, 289138.0, 256904.0, 355975.0, 309369.0, 251730.0, 281019.0, 244908.0, 224162.0, 244639.0, 210890.0, 240818.0, 204422.0, 234761.0, 264517.0]}, {"label": "Отгружено", "pct": false, "values": [472518.0, 306045.0, 269527.0, 254771.0, 199709.0, 289838.0, 309272.0, 339059.0, 229310.0, 312579.0, 286851.0, 241069.0, 229791.0, 293062.0, 158093.0, 197189.0, 247559.0, 252986.0]}], "isPercent": false, "mixed": false}, {"name": "ВЭД в шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "Принято", "pct": false, "values": [111026.0, 98761.0, 8426.0, 161608.0, 33047.0, 117023.0, 130187.0, 130563.0, 2400.0, 34902.0, 64983.0, 0.0, 89828.0, 3624.0, 3005.0, 55033.0, 56018.0, 141607.0]}, {"label": "Отгружено", "pct": false, "values": [116865.0, 102121.0, 156487.0, 97759.0, 150430.0, 84643.0, 135088.0, 119682.0, 168002.0, 47347.0, 26975.0, 46055.0, 30606.0, 66493.0, 2749.0, 51031.0, 24615.0, 69193.0]}, {"label": "КИЗы не введены в оборот", "pct": false, "values": [null, null, null, null, null, null, null, null, null, 337.0, 766.0, 1077.0, 696.0, 1721.0, 2.0, 848.0, 245.0, null]}], "isPercent": false, "mixed": false}]}, {"name": "HR", "metrics": [{"name": "Численность, чел.", "unit": "чел.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "Всего", "pct": false, "values": [1874.0, 1895.0, 1897.0, 1907.0, 1896.0, 1895.0, 1905.0, 1909.0, 1886.0, 1878.0, 1825.0, 1819.0, 1815.0, 1792.0, 1803.0, 1800.0, 1797.0, null]}, {"label": "Швеи", "pct": false, "values": [998.0, 1008.0, 1020.0, 1021.0, 1015.0, 1005.0, 1001.0, 1001.0, 994.0, 991.0, 946.0, 946.0, 944.0, 944.0, 957.0, 955.0, 949.0, null]}], "isPercent": false, "mixed": false}, {"name": "Укомплектованность, %", "unit": "%", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": true, "values": [98.84, 98.39, 97.93, 98.25, 98.49, 97.98, 98.25, 98.0, 98.54, 99.16, 99.13, 98.91, 98.16, 98.08, 96.94, 97.67, 97.56, null]}], "isPercent": true, "mixed": false}, {"name": "Укомплектованность швей, %", "unit": "%", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": true, "values": [99.8, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 92.23, null]}], "isPercent": true, "mixed": false}, {"name": "Швеи к не швеям", "unit": "%", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": true, "values": [53.26, 53.19, 53.77, 53.54, 53.53, 53.03, 52.55, 52.44, 52.7, 52.77, 51.84, 52.01, 52.18, 52.68, 53.08, 53.06, 52.81, null]}], "isPercent": true, "mixed": false}, {"name": "Принято, чел.", "unit": "чел.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "Всего", "pct": false, "values": [34.0, 46.0, 22.0, 28.0, 16.0, 17.0, 23.0, 17.0, 37.0, 71.0, 8.0, 12.0, 7.0, 20.0, 25.0, 8.0, 13.0, null]}, {"label": "Швеи", "pct": false, "values": [13.0, 17.0, 16.0, 5.0, 3.0, 2.0, 3.0, 2.0, 5.0, 5.0, 1.0, 4.0, 3.0, 5.0, 16.0, 0.0, 3.0, null]}], "isPercent": false, "mixed": false}, {"name": "Уволено, чел.", "unit": "чел.", "target": null, "targetPct": false, "lowerBetter": true, "series": [{"label": "Всего", "pct": false, "values": [48.0, 25.0, 20.0, 18.0, 27.0, 18.0, 13.0, 13.0, 60.0, 79.0, 61.0, 18.0, 11.0, 42.0, 14.0, 11.0, 16.0, null]}, {"label": "Швеи", "pct": false, "values": [7.0, 7.0, 4.0, 4.0, 8.0, 12.0, 7.0, 2.0, 12.0, 8.0, 46.0, 4.0, 2.0, 5.0, 3.0, 2.0, 9.0, null]}], "isPercent": false, "mixed": false}]}, {"name": "Безопасность", "metrics": [{"name": "Заявлено на МП, в шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": false, "values": [289438.0, 359357.0, 341299.0, 311210.0, 229889.0, 337922.0, 277825.0, 298246.0, 412856.0, 317389.0, 171941.0, 262108.0, 238791.0, 300320.0, 163785.0, 252773.0, 229850.0, null]}], "isPercent": false, "mixed": false}, {"name": "Принято на МП, в шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": false, "series": [{"label": "", "pct": false, "values": [288854.0, 361873.0, 341850.0, 311217.0, 229916.0, 337443.0, 277096.0, 297227.0, 410113.0, 321305.0, 171891.0, 262019.0, 238561.0, 300155.0, 163680.0, 252521.0, 229647.0, null]}], "isPercent": false, "mixed": false}, {"name": "Отклонения приёмки МП, в шт.", "unit": "шт.", "target": null, "targetPct": false, "lowerBetter": true, "series": [{"label": "Отклонения с доприёмками", "pct": false, "values": [-584.0, 2516.0, 551.0, 7.0, 27.0, -479.0, -729.0, 1221.0, -2743.0, 4445.0, 463.0, 95.0, 28.0, -5.0, 75.0, -125.0, 86.0, null]}, {"label": "Отклонения по осн.поставке", "pct": false, "values": [753.0, 583.0, 316.0, 238.0, 145.0, -479.0, 955.0, 1324.0, 3107.0, 3916.0, -50.0, -89.0, -230.0, -165.0, -105.0, -252.0, -203.0, null]}, {"label": "Доприёмка", "pct": false, "values": [null, null, null, null, null, 306.0, 378.0, 202.0, 357.0, 529.0, 513.0, 184.0, 258.0, 160.0, 180.0, 127.0, 289.0, null]}], "isPercent": false, "mixed": false}, {"name": "Штрафы, руб.", "unit": "руб.", "target": null, "targetPct": false, "lowerBetter": true, "series": [{"label": "", "pct": false, "values": [39300.0, 9900.0, 8800.0, 17000.0, 15500.0, 30000.0, 5300.0, 17800.0, 1000.0, 8300.0, 70100.0, 106000.0, 19300.0, 14800.0, 10600.0, 29500.0, 7300.0, null]}], "isPercent": false, "mixed": false}]}]};
+/*__DATA_END__*/
+
+/* capture pristine source for self-export (works offline, no fetch) */
+const PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const KEY='sk_dashboard_store_v2';
+const PAL=['var(--c0)','var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)'];
+const BLOCK_ICON={'Производство':'⚙','Логистика':'🚚','Склад сырья':'🧵','Склад ГП':'📦','HR':'👥','Безопасность':'🛡'};
+let UID=0;
+
+const state={block:'Все',from:0,to:0,type:'line',showTargets:true,search:'',edit:false,view:'dash',off:{}};
+const ANIMATED=new Set();
+
+/* ---------- model ---------- */
+function migrate(n){
+  let metrics=[],blocks=[];
+  (n.blocks||[]).forEach(b=>{ if(!blocks.find(x=>x.name===b.name))blocks.push({name:b.name,icon:BLOCK_ICON[b.name]||'•'});
+    (b.metrics||[]).forEach(m=>metrics.push({id:'m'+(++UID),block:b.name,name:m.name,unit:m.unit||'',
+      target:(m.target==null?null:m.target),targetPct:!!m.targetPct,lowerBetter:!!m.lowerBetter,hidden:false,
+      series:(m.series||[]).map(s=>({label:s.label||'',pct:!!s.pct,values:(s.values||[]).slice()}))})); });
+  return {weeks:(n.weeks||[]).slice(),blocks,metrics};
+}
+function adopt(f){const s=JSON.parse(JSON.stringify(f));if(!s.blocks)s.blocks=[];
+  s.metrics.forEach(m=>{if(!m.id)m.id='m'+(++UID);if(m.hidden==null)m.hidden=false;m.series=m.series||[];
+    if(!s.blocks.find(b=>b.name===m.block))s.blocks.push({name:m.block,icon:BLOCK_ICON[m.block]||'•'})});
+  return s;}
+function baseStore(){return EMBEDDED_DATA.metrics?adopt(EMBEDDED_DATA):migrate(EMBEDDED_DATA);}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return adopt(JSON.parse(r));}catch(e){}return baseStore();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function commit(){save();render();}
+let store=load();
+state.to=store.weeks.length-1;
+
+/* derived */
+function isPct(m){return m.series.length>0&&m.series.every(s=>s.pct)}
+function hasMixed(m){return m.series.some(s=>s.pct)&&!m.series.every(s=>s.pct)}
+
+/* ---------- helpers ---------- */
+function fmt(v,opt={}){if(v==null||isNaN(v))return'—';
+  if(opt.pct)return ru(v,v%1?1:(Math.abs(v)<10?1:0))+'%';
+  const a=Math.abs(v);
+  if(a>=1e6)return ru(v/1e6,1)+' млн';
+  if(a>=1e4)return Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g,' ');
+  if(a>=1000)return Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g,' ');
+  return ru(v,Number.isInteger(v)?0:1);}
+function ru(v,d){return v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function lastIdx(a){for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return i;return -1}
+function prevIdx(a,f){for(let i=f-1;i>=0;i--)if(a[i]!=null)return i;return -1}
+function parseInput(s){if(s==null)return null;s=(''+s).trim().replace(/\u00a0/g,'').replace(/\s/g,'');
+  if(s===''||s==='-')return null;s=s.replace('%','').replace(',','.');if(s===''||s==='-')return null;
+  const v=parseFloat(s);return isNaN(v)?null:v;}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function download(name,content,mime){const b=new Blob([content],{type:mime});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function el(tag,props,kids){const e=document.createElement(tag);if(props)for(const k in props){
+  if(k==='class')e.className=props[k];else if(k==='html')e.innerHTML=props[k];else if(k.startsWith('on'))e[k]=props[k];else e.setAttribute(k,props[k])}
+  (kids||[]).forEach(c=>e.appendChild(typeof c==='string'?document.createTextNode(c):c));return e}
+
+/* next week label guess from "dd.mm-dd.mm" */
+function nextWeek(lbl){try{const end=lbl.split('-')[1];let[d,m]=end.split('.').map(Number);
+  const Y=2025;let dt=new Date(Y,m-1,d);dt.setDate(dt.getDate()+1);const s=dt;const e=new Date(dt);e.setDate(e.getDate()+6);
+  const p=n=>(''+n).padStart(2,'0');return p(s.getDate())+'.'+p(s.getMonth()+1)+'-'+p(e.getDate())+'.'+p(e.getMonth()+1)}
+  catch(e){return'нов.неделя'}}
+
+/* ---------- controls ---------- */
+function fillPeriodSelectors(){const fs=document.getElementById('fromSel'),ts=document.getElementById('toSel');
+  fs.innerHTML='';ts.innerHTML='';store.weeks.forEach((w,i)=>{fs.add(new Option(w,i));ts.add(new Option(w,i))});
+  state.from=Math.min(state.from,store.weeks.length-1);state.to=Math.min(state.to,store.weeks.length-1);
+  if(state.from>state.to)state.from=0;fs.value=state.from;ts.value=state.to;}
+function initControls(){
+  const fs=document.getElementById('fromSel'),ts=document.getElementById('toSel');
+  fs.onchange=()=>{state.from=Math.min(+fs.value,state.to);fs.value=state.from;render()};
+  ts.onchange=()=>{state.to=Math.max(+ts.value,state.from);ts.value=state.to;render()};
+  document.getElementById('chartType').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    [...e.currentTarget.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');state.type=b.dataset.t;render()};
+  document.getElementById('viewSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    [...e.currentTarget.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');state.view=b.dataset.v;render()};
+  document.getElementById('tgtToggle').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    [...e.currentTarget.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');state.showTargets=b.dataset.on==='1';render()};
+  document.getElementById('search').oninput=e=>{state.search=e.target.value.trim().toLowerCase();render()};
+  document.getElementById('theme').onclick=()=>{const h=document.documentElement;h.setAttribute('data-theme',h.getAttribute('data-theme')==='dark'?'light':'dark')};
+  document.getElementById('editBtn').onclick=()=>{state.edit=!state.edit;
+    document.getElementById('editbar').classList.toggle('on',state.edit);
+    document.getElementById('editBtn').style.background=state.edit?'var(--accent)':'';
+    document.getElementById('editBtn').style.color=state.edit?'#fff':'';
+    document.getElementById('grid').classList.toggle('editing',state.edit);render()};
+  document.getElementById('addMetric').onclick=openAddMetric;
+  document.getElementById('manageMetrics').onclick=openManage;
+  document.getElementById('manageWeeks').onclick=openWeeks;
+  document.getElementById('saveFile').onclick=exportHTML;
+  document.getElementById('expJson').onclick=()=>{download('metrics_data_'+stamp()+'.json',JSON.stringify(store,null,1),'application/json');toast('Данные выгружены в JSON')};
+  document.getElementById('impJson').onclick=()=>document.getElementById('fileInput').click();
+  document.getElementById('fileInput').onchange=importJSON;
+  document.getElementById('resetBtn').onclick=()=>{if(confirm('Сбросить все изменения к исходным данным выгрузки?')){
+    try{localStorage.removeItem(KEY)}catch(e){}store=baseStore();state.from=0;state.to=store.weeks.length-1;commit();toast('Восстановлены исходные данные')}};
+  document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};
+  document.getElementById('genStamp').textContent='сформировано '+new Date().toLocaleDateString('ru-RU');
+}
+function stamp(){const d=new Date();const p=n=>(''+n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())}
+
+function renderTabs(){const tabs=document.getElementById('tabs');tabs.innerHTML='';
+  const names=['Все',...store.blocks.map(b=>b.name)];
+  names.forEach(name=>{
+    const cnt=store.metrics.filter(m=>!m.hidden&&(name==='Все'||m.block===name)).length;
+    const t=el('button',{class:'tab'+(name===state.block?' on':''),onclick:()=>{state.block=name;render()}});
+    t.innerHTML=((name!=='Все'&&(store.blocks.find(b=>b.name===name)||{}).icon)?`<span>${(store.blocks.find(b=>b.name===name)||{}).icon}</span>`:'')+name+`<span class="cnt">${cnt}</span>`;
+    tabs.appendChild(t)});
+}
+function activeMetrics(){let out=store.metrics.filter(m=>!m.hidden&&(state.block==='Все'||m.block===state.block));
+  if(state.search)out=out.filter(m=>m.name.toLowerCase().includes(state.search));return out}
+
+/* ---------- KPI ---------- */
+function colorVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim()}
+function gaugeSvg(frac,statusCol){const r=24,c=2*Math.PI*r,cx=30,cy=30;frac=Math.max(0,Math.min(1,frac));
+  const dash=c*frac;
+  return `<svg viewBox="0 0 60 60"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${statusCol}" stroke-width="6" stroke-linecap="round"
+      stroke-dasharray="${dash} ${c}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-dasharray .8s cubic-bezier(.4,0,.2,1)"/></svg>`}
+function sparkSvg(vals,color){const v=vals.filter(x=>x!=null);if(v.length<2)return'';
+  const W=160,H=30,mn=Math.min(...v),mx=Math.max(...v),r=(mx-mn)||1;
+  const pts=[];let idx=0;const valid=vals.map(x=>x);const xs=vals.length;
+  vals.forEach((x,i)=>{if(x==null)return;pts.push({x:(i/(xs-1))*W,y:H-2-((x-mn)/r)*(H-5)})});
+  if(pts.length<2)return'';
+  const d=monoPath(pts);const last=pts[pts.length-1];
+  const area=d+` L${last.x} ${H} L${pts[0].x} ${H} Z`;
+  const gid='sg'+(++UID);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>
+    <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:${color};stop-opacity:.32"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#${gid})"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}" class="ln draw"/>
+    <circle cx="${last.x}" cy="${last.y}" r="2.6" fill="${color}"/></svg>`}
+
+function renderKPIs(metrics){const box=document.getElementById('kpis');box.innerHTML='';
+  const kpi=metrics.filter(m=>m.target!=null&&m.series.length===1).slice(0,6);
+  if(!kpi.length){box.style.display='none';return}box.style.display='grid';
+  kpi.forEach((m,ki)=>{const pct=isPct(m);const v=m.series[0].values,li=lastIdx(v.slice(0,state.to+1));
+    const cur=li>=0?v[li]:null,pi=prevIdx(v,li),prev=pi>=0?v[pi]:null;
+    const hit=cur!=null&&(m.lowerBetter?cur<=m.target:cur>=m.target);
+    let status=cur==null?'':hit?'s-good':(m.lowerBetter?(cur<=m.target*1.15?'s-warn':'s-bad'):(cur>=m.target*0.85?'s-warn':'s-bad'));
+    const statusCol=status==='s-good'?colorVar('--good'):status==='s-warn'?colorVar('--warn'):status==='s-bad'?colorVar('--bad'):colorVar('--accent');
+    let frac=0;if(cur!=null&&m.target){frac=m.lowerBetter?m.target/cur:cur/m.target}
+    const gpct=cur!=null&&m.target?Math.round((m.lowerBetter?m.target/cur:cur/m.target)*100):null;
+    let d='',dc='flat';if(cur!=null&&prev!=null){const diff=cur-prev,better=m.lowerBetter?diff<0:diff>0;
+      dc=diff===0?'flat':(better?'up':'down');d=(diff>0?'▲ ':diff<0?'▼ ':'')+fmt(Math.abs(diff),{pct})}
+    const spark=sparkSvg(v.slice(state.from,state.to+1),colorVar('--c'+(ki%7)));
+    const card=el('div',{class:'kpi '+status});card.style.animationDelay=(ki*60)+'ms';
+    card.innerHTML=`<div class="k-name">${m.name}</div>
+      <div class="k-mid">
+        <div class="k-gauge">${gaugeSvg(frac,statusCol)}<div class="gtxt">${gpct==null?'—':gpct+'%'}<small>к цели</small></div></div>
+        <div class="k-info">
+          <div class="k-val">${fmt(cur,{pct})}<span class="k-unit">${pct?'':m.unit}</span></div>
+          <div class="k-delta ${dc}">${d||'— стабильно'}</div>
+        </div>
+      </div>
+      <div class="k-spark">${spark}</div>
+      <div class="k-foot"><span class="k-target ${cur==null?'':hit?'hit':'miss'}">цель ${fmt(m.target,{pct:m.targetPct})}${m.targetPct?'':' '+m.unit}</span>
+        <span style="font-size:10.5px;color:var(--faint);font-weight:600">${m.lowerBetter?'меньше — лучше':'больше — лучше'}</span></div>`;
+    box.appendChild(card)});
+}
+
+/* ---------- chart ---------- */
+/* monotone cubic spline (Fritsch–Carlson) -> SVG path through points {x,y} */
+function monoPath(p){const n=p.length;if(n===0)return'';if(n===1)return'';
+  if(n===2)return `M${p[0].x} ${p[0].y} L${p[1].x} ${p[1].y}`;
+  const dx=[],slope=[],m=[];
+  for(let i=0;i<n-1;i++){dx[i]=p[i+1].x-p[i].x||1e-6;slope[i]=(p[i+1].y-p[i].y)/dx[i]}
+  m[0]=slope[0];m[n-1]=slope[n-2];
+  for(let i=1;i<n-1;i++){m[i]=(slope[i-1]*slope[i]<=0)?0:(slope[i-1]+slope[i])/2}
+  for(let i=0;i<n-1;i++){if(slope[i]===0){m[i]=0;m[i+1]=0}else{const a=m[i]/slope[i],b=m[i+1]/slope[i],h=Math.hypot(a,b);if(h>3){const t=3/h;m[i]=t*a*slope[i];m[i+1]=t*b*slope[i]}}}
+  let d=`M${p[0].x} ${p[0].y}`;
+  for(let i=0;i<n-1;i++){const x1=p[i].x+dx[i]/3,y1=p[i].y+m[i]*dx[i]/3,x2=p[i+1].x-dx[i]/3,y2=p[i+1].y-m[i+1]*dx[i]/3;
+    d+=` C${x1} ${y1} ${x2} ${y2} ${p[i+1].x} ${p[i+1].y}`}return d}
+function runsOf(vals,px,py){let segs=[],cur=[];vals.forEach((v,i)=>{if(v==null){if(cur.length)segs.push(cur);cur=[]}else cur.push({x:px(i),y:py(v),i})});if(cur.length)segs.push(cur);return segs}
+
+function buildChart(m,animate){const W=560,H=212,P={t:18,r:46,b:24,l:46};
+  const i0=state.from,i1=state.to,weeks=store.weeks.slice(i0,i1+1),n=weeks.length;
+  const mixed=hasMixed(m);
+  const series=m.series.map((s,si)=>({...s,si,color:colorVar('--c'+(si%7)),cvar:'var(--c'+(si%7)+')',vals:s.values.slice(i0,i1+1),hidden:!!state.off[m.id+'|'+si]}));
+  const vis=series.filter(s=>!s.hidden),absS=vis.filter(s=>!s.pct),pctS=vis.filter(s=>s.pct);
+  const hasAbs=absS.length>0,hasPct=pctS.length>0;
+  function scale(arr){let mn=Infinity,mx=-Infinity;arr.forEach(s=>s.vals.forEach(v=>{if(v!=null){mn=Math.min(mn,v);mx=Math.max(mx,v)}}));return{mn,mx}}
+  let aS=scale(absS);if(hasAbs&&m.target!=null&&!m.targetPct&&state.showTargets){aS.mn=Math.min(aS.mn,m.target);aS.mx=Math.max(aS.mx,m.target)}
+  let pS=scale(pctS);if(hasPct&&m.target!=null&&m.targetPct&&state.showTargets){pS.mn=Math.min(pS.mn,m.target);pS.mx=Math.max(pS.mx,m.target)}
+  function pad(s){if(!isFinite(s.mn)){s.mn=0;s.mx=1}let r=s.mx-s.mn||Math.abs(s.mx)||1;s.mn-=r*.14;s.mx+=r*.16;if(s.mn>0&&s.mn<r*.5)s.mn=0}
+  pad(aS);pad(pS);
+  const px=i=>P.l+(n<=1?0:(i/(n-1))*(W-P.l-P.r));
+  const pya=v=>P.t+(1-(v-aS.mn)/(aS.mx-aS.mn))*(H-P.t-P.b);
+  const pyp=v=>P.t+(1-(v-pS.mn)/(pS.mx-pS.mn))*(H-P.t-P.b);
+  const baseY=H-P.b;
+  let defs='',body='';
+  // gridlines + left axis
+  const ref=hasAbs?aS:pS,pyref=hasAbs?pya:pyp,refpct=!hasAbs;
+  for(let g=0;g<=4;g++){const val=ref.mn+(ref.mx-ref.mn)*g/4,y=pyref(val);
+    body+=`<line class="gridline" x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}"/>`;
+    body+=`<text class="axislbl" x="${P.l-6}" y="${y+3}" text-anchor="end">${fmt(val,{pct:refpct})}</text>`}
+  if(hasAbs&&hasPct)for(let g=0;g<=4;g++){const val=pS.mn+(pS.mx-pS.mn)*g/4,y=pyp(val);
+    body+=`<text class="axislbl r" x="${W-P.r+6}" y="${y+3}" text-anchor="start">${fmt(val,{pct:true})}</text>`}
+  if(hasAbs&&aS.mn<0&&aS.mx>0){const y=pya(0);body+=`<line class="zeroline" x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}"/>`}
+  if(state.showTargets&&m.target!=null){const usePct=m.targetPct&&hasPct,useAbs=!m.targetPct&&hasAbs;
+    if(usePct||useAbs){const y=usePct?pyp(m.target):pya(m.target);
+      body+=`<line class="targetline" x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}"/>`;
+      const lbl='цель '+fmt(m.target,{pct:m.targetPct});const wlbl=lbl.length*5.6+10;
+      body+=`<rect x="${W-P.r-wlbl}" y="${y-13}" width="${wlbl}" height="13" rx="6.5" fill="var(--accent)"/>`;
+      body+=`<text x="${W-P.r-wlbl/2}" y="${y-3.5}" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-weight="600" font-size="9">${lbl}</text>`}}
+  const step=Math.ceil(n/6);weeks.forEach((w,i)=>{if(i%step===0||i===n-1){
+    body+=`<text class="axislbl" x="${px(i)}" y="${H-7}" text-anchor="middle">${w.split('-')[0]}</text>`}});
+  const fillArea=(state.type==='line'&&vis.length===1);
+  vis.forEach(s=>{const py=s.pct?pyp:pya;
+    if(state.type==='bar'&&vis.length<=2){const bw=Math.max(2.5,(W-P.l-P.r)/n*0.52/Math.max(1,vis.length));
+      const off=(vis.indexOf(s)-(vis.length-1)/2)*bw;const gid='bg'+(++UID);
+      defs+=`<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${s.cvar};stop-opacity:1"/><stop offset="1" style="stop-color:${s.cvar};stop-opacity:.55"/></linearGradient>`;
+      s.vals.forEach((v,i)=>{if(v==null)return;const y=py(v),base=s.pct?pyp(Math.max(pS.mn,0)):pya(Math.max(aS.mn,0));
+        const yy=Math.min(y,base),hh=Math.max(.8,Math.abs(base-y));
+        body+=`<rect class="${animate?'barr':''}" x="${px(i)+off-bw/2}" y="${yy}" width="${bw}" height="${hh}" rx="2" fill="url(#${gid})" style="animation-delay:${i*22}ms"/>`})}
+    else{const segs=runsOf(s.vals,px,py);
+      if(fillArea){const gid='ag'+(++UID);
+        defs+=`<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${s.cvar};stop-opacity:.28"/><stop offset="0.85" style="stop-color:${s.cvar};stop-opacity:0"/></linearGradient>`;
+        segs.forEach(seg=>{if(seg.length<2)return;const d=monoPath(seg)+` L${seg[seg.length-1].x} ${baseY} L${seg[0].x} ${baseY} Z`;
+          body+=`<path class="ar" d="${d}" fill="url(#${gid})"/>`})}
+      segs.forEach(seg=>{const d=monoPath(seg);if(d)body+=`<path class="ln ${animate?'draw':''}" d="${d}" stroke="${s.cvar}" style="color:${s.cvar}" ${s.pct&&hasAbs?'stroke-dasharray="6 4"':''}/>`});
+      const last=lastIdx(s.vals);
+      s.vals.forEach((v,i)=>{if(v==null)return;const isLast=i===last;
+        body+=`<circle class="pt ${isLast?'lastpt':''}" cx="${px(i)}" cy="${py(v)}" r="${isLast?3.6:2.3}" fill="${s.cvar}" style="color:${s.cvar};animation-delay:${i*18}ms"/>`;
+        if(isLast)body+=`<circle cx="${px(i)}" cy="${py(v)}" r="${isLast?1.5:0}" fill="var(--surface)"/>`});
+      // value label for single-series last point
+      if(vis.length===1&&last>=0){const v=s.vals[last],lx=px(last),ly=py(v);const t=fmt(v,{pct:s.pct})+(s.pct?'':(m.unit&&m.unit!=='%'?' '+m.unit:''));
+        const wl=t.length*6+8;let bx=lx-wl-6;if(bx<P.l)bx=lx+6;
+        body+=`<rect class="ar vlabel-bg" x="${bx}" y="${ly-9}" width="${wl}" height="16" rx="5"/>`;
+        body+=`<text class="ar vlabel" x="${bx+wl/2}" y="${ly+2.5}" text-anchor="middle">${t}</text>`}
+    }});
+  let svg=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>${defs}</defs>${body}`;
+  svg+=`<line class="hguide" x1="0" y1="${P.t}" x2="0" y2="${H-P.b}"/>`;
+  svg+=`<rect x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent" class="hit"/></svg>`;
+  return{svg,meta:{W,H,P,n,px,series,aS,pS,hasAbs,hasPct,weeks,mixed}};
+}
+
+/* ---------- panels ---------- */
+function renderGrid(metrics){const grid=document.getElementById('grid');grid.innerHTML='';
+  if(!metrics.length){grid.innerHTML='<div class="empty">Нет показателей по фильтрам. В режиме редактора можно добавить новый (＋ Показатель) или вернуть скрытые (◧ Показать / скрыть).</div>';return}
+  metrics.forEach(m=>{const pct=isPct(m);const animate=!ANIMATED.has(m.id);ANIMATED.add(m.id);const{svg,meta}=buildChart(m,animate);
+    const main=m.series[0]||{values:[]},mv=main.values.slice(0,state.to+1),li=lastIdx(mv),pi=prevIdx(mv,li);
+    const cur=li>=0?mv[li]:null,prev=pi>=0?mv[pi]:null;let d='',dc='flat';
+    if(cur!=null&&prev!=null){const diff=cur-prev,better=m.lowerBetter?diff<0:diff>0;dc=diff===0?'flat':(better?'up':'down');d=(diff>0?'▲':diff<0?'▼':'')+' '+fmt(Math.abs(diff),{pct:main.pct})}
+    const legend=m.series.map((s,si)=>{const off=!!state.off[m.id+'|'+si];
+      return `<span class="lg ${off?'off':''}" data-id="${m.id}" data-si="${si}"><span class="sw ${s.pct&&meta.hasAbs?'dash':''}" style="background:${PAL[si%PAL.length]};color:${PAL[si%PAL.length]}"></span>${s.label||m.name}</span>`}).join('');
+    const p=el('div',{class:'panel'});
+    p.innerHTML=`<div class="p-head"><div>
+        <div class="p-title">${m.name}<span class="acts"><button class="miniact" data-act="edit" title="Редактировать данные">✎</button><button class="miniact" data-act="hide" title="Скрыть показатель">⊘</button></span></div>
+        <div class="p-meta"><span class="chip">${(store.blocks.find(b=>b.name===m.block)||{}).icon||''} ${m.block}</span>
+          ${m.unit?`<span class="chip">${pct?'%':m.unit}</span>`:''}
+          ${m.target!=null?`<span class="chip tgt">цель ${fmt(m.target,{pct:m.targetPct})}</span>`:''}</div></div>
+        <div class="p-latest"><div class="pl-val">${fmt(cur,{pct:main.pct})}${main.pct?'':' '+(m.unit&&m.unit!=='%'?m.unit:'')}</div>
+        <div class="pl-d ${dc}">${d||'—'} <span style="color:var(--faint);font-weight:500">нед/нед</span></div></div></div>
+        ${m.series.length>1?`<div class="legend">${legend}</div>`:''}
+        <div class="chart-box">${svg}<div class="tip"></div></div>`;
+    grid.appendChild(p);
+    p.querySelectorAll('.lg').forEach(lg=>lg.onclick=()=>{state.off[lg.dataset.id+'|'+lg.dataset.si]=!state.off[lg.dataset.id+'|'+lg.dataset.si];render()});
+    p.querySelectorAll('.miniact').forEach(b=>b.onclick=()=>{if(b.dataset.act==='edit')openData(m.id);else{m.hidden=true;commit();toast('Показатель скрыт — вернуть можно через «Показать / скрыть»')}});
+    attachHover(p,m,meta);
+  });
+}
+function attachHover(panel,m,meta){const svg=panel.querySelector('svg'),tip=panel.querySelector('.tip'),guide=panel.querySelector('.hguide'),box=panel.querySelector('.chart-box'),hit=panel.querySelector('.hit');
+  hit.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*meta.W;
+    let i=Math.round((x-meta.P.l)/((meta.W-meta.P.l-meta.P.r)/Math.max(1,meta.n-1)));i=Math.max(0,Math.min(meta.n-1,i));
+    const gx=meta.px(i);guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.style.opacity=.45;
+    const vis=meta.series.filter(s=>!s.hidden);
+    let rows=vis.map(s=>{const v=s.vals[i];return v==null?'':`<div class="tr"><span class="tl"><span class="td" style="background:${s.color}"></span>${s.label||m.name}</span><span class="tv">${fmt(v,{pct:s.pct})}${s.pct?'':(m.unit&&m.unit!=='%'?' '+m.unit:'')}</span></div>`}).join('');
+    tip.innerHTML=`<div class="tw">${meta.weeks[i]}</div>${rows||'<div class="tr">нет данных</div>'}`;tip.style.opacity=1;
+    const bx=box.getBoundingClientRect();let left=(gx/meta.W)*bx.width+12;if(left>bx.width-150)left=(gx/meta.W)*bx.width-tip.offsetWidth-12;
+    tip.style.left=Math.max(0,left)+'px';tip.style.top='6px'});
+  hit.addEventListener('mouseleave',()=>{tip.style.opacity=0;guide.style.opacity=0});
+}
+
+/* ---------- modals ---------- */
+function showModal(title,bodyEl,footEls){const ov=document.getElementById('overlay'),md=document.getElementById('modal');
+  md.innerHTML='';const head=el('div',{class:'m-head'},[el('h3',null,[title]),el('button',{class:'iconbtn',onclick:closeModal},['✕'])]);
+  const body=el('div',{class:'m-body'});body.appendChild(bodyEl);
+  const foot=el('div',{class:'m-foot'},footEls||[el('button',{class:'btn',onclick:closeModal},['Закрыть'])]);
+  md.append(head,body,foot);ov.classList.add('on')}
+function closeModal(){document.getElementById('overlay').classList.remove('on')}
+
+/* data editor (per metric) */
+function openData(id){const m=store.metrics.find(x=>x.id===id);if(!m)return;
+  const draft=JSON.parse(JSON.stringify(m));
+  const body=el('div');
+  const f1=el('div',{class:'frow'});
+  const nameI=el('input',{class:'fld',value:draft.name});const blockSel=el('select');
+  store.blocks.forEach(b=>blockSel.add(new Option(b.name,b.name)));blockSel.value=draft.block;
+  const unitI=el('input',{class:'fld',value:draft.unit,placeholder:'дн., шт., %…'});
+  f1.append(field('Название',nameI),field('Блок',blockSel),field('Ед. изм.',unitI));
+  const f2=el('div',{class:'frow'});
+  const tgtI=el('input',{class:'fld',value:draft.target==null?'':draft.target,placeholder:'нет'});
+  const tgtPct=checkbox('Цель в %',draft.targetPct);const lowB=checkbox('Меньше = лучше',draft.lowerBetter);
+  f2.append(field('Цель',tgtI),wrapChk(tgtPct),wrapChk(lowB));
+  body.append(f1,f2,el('div',{class:'sec-t'},['Серии данных']));
+  const sBox=el('div');body.appendChild(sBox);
+  function renderSeries(){sBox.innerHTML='';draft.series.forEach((s,si)=>{
+    const li=el('input',{class:'fld',value:s.label,placeholder:'без названия'});
+    li.oninput=()=>s.label=li.value;
+    const pc=el('input',{type:'checkbox'});pc.checked=s.pct;pc.onchange=()=>{s.pct=pc.checked;buildTable()};
+    const del=el('button',{class:'miniact',title:'Удалить серию',onclick:()=>{draft.series.splice(si,1);renderSeries();buildTable()}},['✕']);
+    const row=el('div',{class:'srow'},[li,el('label',{class:'chk'},[pc,'%']),del]);sBox.appendChild(row)})}
+  const addS=el('button',{class:'btn sm',onclick:()=>{draft.series.push({label:'',pct:false,values:store.weeks.map(()=>null)});renderSeries();buildTable()}},['＋ серия']);
+  body.append(addS,el('div',{class:'sec-t'},['Значения по неделям']));
+  const tblScroll=el('div',{class:'tbl-scroll'});body.appendChild(tblScroll);
+  function buildTable(){
+    draft.series.forEach(s=>{while(s.values.length<store.weeks.length)s.values.push(null);s.values=s.values.slice(0,store.weeks.length)});
+    let h='<table class="dtable"><thead><tr><th>Неделя</th>'+draft.series.map(s=>`<th>${(s.label||'серия')}${s.pct?' %':''}</th>`).join('')+'</tr></thead><tbody>';
+    store.weeks.forEach((w,wi)=>{h+=`<tr><td>${w}</td>`+draft.series.map((s,si)=>`<td><input class="cell" data-wi="${wi}" data-si="${si}" value="${s.values[wi]==null?'':String(s.values[wi]).replace('.',',')}"></td>`).join('')+'</tr>'});
+    h+='</tbody></table>';tblScroll.innerHTML=h;
+    tblScroll.querySelectorAll('.cell').forEach(c=>c.onchange=()=>{draft.series[+c.dataset.si].values[+c.dataset.wi]=parseInput(c.value);c.value=draft.series[+c.dataset.si].values[+c.dataset.wi]==null?'':String(draft.series[+c.dataset.si].values[+c.dataset.wi]).replace('.',',')})}
+  renderSeries();buildTable();
+  const saveB=el('button',{class:'btn pri',onclick:()=>{
+    m.name=nameI.value.trim()||m.name;m.block=blockSel.value;m.unit=unitI.value.trim();
+    m.target=parseInput(tgtI.value);m.targetPct=tgtPct.querySelector('input').checked;m.lowerBetter=lowB.querySelector('input').checked;
+    m.series=draft.series.filter(s=>true);if(!store.blocks.find(b=>b.name===m.block))store.blocks.push({name:m.block,icon:BLOCK_ICON[m.block]||'•'});
+    closeModal();commit();toast('Сохранено')}},['Сохранить']);
+  const hideB=el('button',{class:'btn',onclick:()=>{m.hidden=!m.hidden;closeModal();commit();toast(m.hidden?'Скрыт':'Показан')}},[m.hidden?'Показать':'Скрыть']);
+  const delB=el('button',{class:'btn danger',onclick:()=>{if(confirm('Удалить показатель «'+m.name+'»?')){store.metrics=store.metrics.filter(x=>x.id!==id);closeModal();commit();toast('Удалён')}}},['Удалить']);
+  showModal('Редактирование: '+m.name,body,[delB,hideB,saveB,el('button',{class:'btn ghost',onclick:closeModal},['Отмена'])]);
+}
+function field(lbl,input){return el('div',{class:'field'},[el('label',null,[lbl]),input])}
+function checkbox(lbl,val){const i=el('input',{type:'checkbox'});i.checked=!!val;return el('label',{class:'chk'},[i,lbl])}
+function wrapChk(node){return el('div',{class:'field'},[el('label',null,['  ']),el('div',{style:'padding-top:6px'},[node])])}
+
+/* add metric */
+function openAddMetric(){const body=el('div');
+  body.appendChild(el('div',{class:'hint'},['Новый показатель появится с пустыми значениями — заполните их в его карточке кнопкой ✎, либо здесь после создания.']));
+  const f1=el('div',{class:'frow'});
+  const blockSel=el('select');store.blocks.forEach(b=>blockSel.add(new Option(b.name,b.name)));blockSel.add(new Option('➕ новый блок…','__new__'));
+  const newBlock=el('input',{class:'fld',placeholder:'название блока',style:'display:none'});
+  blockSel.onchange=()=>newBlock.style.display=blockSel.value==='__new__'?'block':'none';
+  const nameI=el('input',{class:'fld',placeholder:'напр. Выработка на швею'});const unitI=el('input',{class:'fld',placeholder:'шт., дн., %…'});
+  f1.append(field('Блок',el('div',{style:'display:flex;flex-direction:column;gap:6px;flex:1'},[blockSel,newBlock])),field('Название',nameI),field('Ед. изм.',unitI));
+  const f2=el('div',{class:'frow'});
+  const tgtI=el('input',{class:'fld',placeholder:'нет'});const tgtPct=checkbox('Цель в %',false);const lowB=checkbox('Меньше = лучше',false);
+  f2.append(field('Цель',tgtI),wrapChk(tgtPct),wrapChk(lowB));
+  const f3=el('div',{class:'frow'});const seriesI=el('input',{class:'fld',placeholder:'План, Факт  (через запятую; пусто = одна серия)'});const pctAll=checkbox('Значения в %',false);
+  f3.append(field('Серии',seriesI),wrapChk(pctAll));
+  body.append(f1,f2,f3);
+  const create=el('button',{class:'btn pri',onclick:()=>{
+    const name=nameI.value.trim();if(!name){toast('Укажите название');return}
+    let block=blockSel.value;if(block==='__new__'){block=newBlock.value.trim();if(!block){toast('Укажите блок');return}}
+    if(!store.blocks.find(b=>b.name===block))store.blocks.push({name:block,icon:BLOCK_ICON[block]||'•'});
+    const pct=pctAll.querySelector('input').checked;
+    let labels=seriesI.value.split(',').map(x=>x.trim()).filter(x=>x.length);if(!labels.length)labels=[''];
+    const series=labels.map(l=>({label:l,pct,values:store.weeks.map(()=>null)}));
+    store.metrics.push({id:'m'+(++UID),block,name,unit:unitI.value.trim(),target:parseInput(tgtI.value),
+      targetPct:tgtPct.querySelector('input').checked,lowerBetter:lowB.querySelector('input').checked,hidden:false,series});
+    closeModal();commit();toast('Показатель добавлен');openData(store.metrics[store.metrics.length-1].id)}},['Создать']);
+  showModal('Новый показатель',body,[create,el('button',{class:'btn ghost',onclick:closeModal},['Отмена'])]);
+}
+
+/* manage show/hide/delete */
+function openManage(){const body=el('div');
+  body.appendChild(el('div',{class:'hint'},['Глаз — показать/скрыть показатель на дашборде. Скрытые остаются в файле, их можно вернуть в любой момент.']));
+  store.blocks.forEach(b=>{const ms=store.metrics.filter(m=>m.block===b.name);if(!ms.length)return;
+    const grp=el('div',{class:'manage-grp'});grp.appendChild(el('h4',null,[(b.icon||'')+' '+b.name]));
+    ms.forEach(m=>{const row=el('div',{class:'mrow'+(m.hidden?' hid':'')});
+      row.appendChild(el('span',{class:'mn'},[m.name]));
+      const eye=el('button',{class:'miniact',title:m.hidden?'Показать':'Скрыть'},[m.hidden?'⊘':'👁']);
+      eye.onclick=()=>{m.hidden=!m.hidden;save();row.classList.toggle('hid',m.hidden);eye.textContent=m.hidden?'⊘':'👁';renderTabs()};
+      const del=el('button',{class:'miniact',title:'Удалить'},['✕']);
+      del.onclick=()=>{if(confirm('Удалить «'+m.name+'»?')){store.metrics=store.metrics.filter(x=>x.id!==m.id);save();row.remove();renderTabs()}};
+      row.appendChild(el('div',{class:'ma'},[eye,del]));grp.appendChild(row)});
+    body.appendChild(grp)});
+  showModal('Показатели: показать / скрыть',body,[el('button',{class:'btn pri',onclick:()=>{closeModal();render()}},['Готово'])]);
+}
+
+/* manage weeks */
+function openWeeks(){const body=el('div');
+  body.appendChild(el('div',{class:'hint'},['Добавьте новую неделю и заполните её значения в карточках показателей (кнопка ✎). Удаление недели убирает её значения у всех показателей.']));
+  let draft=store.weeks.map((w,i)=>({i,label:w}));
+  const list=el('div');body.appendChild(list);
+  function draw(){list.innerHTML='';draft.forEach((r,k)=>{const inp=el('input',{class:'fld',value:r.label,style:'flex:1'});
+    inp.oninput=()=>r.label=inp.value;
+    const del=el('button',{class:'miniact',title:'Удалить неделю',onclick:()=>{draft.splice(k,1);draw()}},['✕']);
+    list.appendChild(el('div',{class:'srow'},[el('span',{class:'mono',style:'width:24px;color:var(--faint)'},[String(k+1)]),inp,del]))})}
+  draw();
+  const add=el('button',{class:'btn sm',onclick:()=>{const last=draft.length?draft[draft.length-1].label:'';draft.push({i:null,label:nextWeek(last)});draw()}},['＋ неделя']);
+  body.appendChild(add);
+  const saveB=el('button',{class:'btn pri',onclick:()=>{
+    store.metrics.forEach(m=>m.series.forEach(s=>{s.values=draft.map(r=>r.i==null?null:(s.values[r.i]!=null?s.values[r.i]:null))}));
+    store.weeks=draft.map(r=>r.label.trim()||'неделя');state.from=0;state.to=store.weeks.length-1;
+    closeModal();commit();toast('Недели обновлены')}},['Сохранить']);
+  showModal('Управление неделями',body,[saveB,el('button',{class:'btn ghost',onclick:closeModal},['Отмена'])]);
+}
+
+/* import / export HTML */
+function importJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const obj=JSON.parse(r.result);if(!obj.metrics||!obj.weeks)throw 0;store=adopt(obj);state.from=0;state.to=store.weeks.length-1;commit();toast('Данные импортированы')}catch(err){toast('Не удалось прочитать JSON')}};
+  r.readAsText(f);e.target.value=''}
+function exportHTML(){const json=JSON.stringify(store);
+  const re=/\/\*__DATA_START__\*\/[\s\S]*?\/\*__DATA_END__\*\//;
+  const repl='/*__DATA_START__*/\nconst EMBEDDED_DATA = '+json+';\n/*__DATA_END__*/';
+  const html=PRISTINE.replace(re,repl);
+  download('Дашборд_Саратовского_кластера_'+stamp()+'.html',html,'text/html');
+  toast('Файл с данными сохранён — загрузите его на Диск');
+}
+
+/* ---------- embedded editable spreadsheet ---------- */
+function addWeek(){const last=store.weeks.length?store.weeks[store.weeks.length-1]:'';
+  store.weeks.push(nextWeek(last));store.metrics.forEach(m=>m.series.forEach(s=>s.values.push(null)));
+  state.to=store.weeks.length-1;save();renderTable();toast('Добавлена неделя — заполните значения')}
+
+function renderTable(){
+  const host=document.getElementById('tableview');host.innerHTML='';
+  const metrics=activeMetrics();
+  const bar=el('div',{class:'tv-bar'},[
+    el('button',{class:'btn pri',onclick:addWeek},['＋ Неделя']),
+    el('button',{class:'btn',onclick:openAddMetric},['＋ Показатель']),
+    el('button',{class:'btn',onclick:openWeeks},['▦ Недели']),
+    el('span',{class:'hint2'},['Правьте любые ячейки прямо в таблице — сохранение в браузер автоматическое. Для переноса на Диск нажмите «Сохранить файл».'])
+  ]);
+  host.appendChild(bar);
+  if(!metrics.length){host.appendChild(el('div',{class:'empty'},['Нет показателей по фильтрам. Добавьте новый (＋ Показатель) или верните скрытые.']));return}
+  const scroll=el('div',{class:'tv-scroll'});
+  const wn=store.weeks.length;
+  // header
+  let h='<table class="gtable"><thead><tr><th class="lcol">Показатель · серия</th><th class="tcol">Цель</th>';
+  store.weeks.forEach(w=>{h+=`<th><span class="wk">${w}</span></th>`});
+  h+=`<th class="addcol" title="Добавить неделю" id="addColBtn"><span class="ico">＋</span></th></tr></thead><tbody>`;
+  // rows grouped by block (respect current filter order)
+  const byBlock={};metrics.forEach(m=>{(byBlock[m.block]=byBlock[m.block]||[]).push(m)});
+  const order=store.blocks.map(b=>b.name).filter(n=>byBlock[n]);
+  order.forEach(bn=>{
+    const icon=(store.blocks.find(b=>b.name===bn)||{}).icon||'';
+    h+=`<tr class="blockrow"><td colspan="${wn+3}">${icon} ${bn}</td></tr>`;
+    byBlock[bn].forEach(m=>{
+      m.series.forEach((s,si)=>{
+        const first=si===0;
+        const li=lastIdx(s.values);
+        h+=`<tr>`;
+        h+=`<td class="lcol"><div class="lc-in"><div class="lc-txt"><div class="mn">${first?m.name:`<span style="color:var(--faint)">↳</span> `+(s.label||'серия')}</div>${first&&m.series.length>1?`<div class="sl">${s.label||'серия 1'}</div>`:(first&&s.label?`<div class="sl">${s.label}</div>`:'')}</div>${first?`<button class="lc-edit" data-id="${m.id}" title="Свойства / удалить">✎</button>`:''}</div></td>`;
+        h+=`<td class="tcol">${first?`<input class="tgtcell" data-id="${m.id}" data-tgt="1" value="${m.target==null?'':String(m.target).replace('.',',')}" placeholder="—">`:''}</td>`;
+        s.values.forEach((v,wi)=>{
+          h+=`<td><input class="gcell ${wi===li?'':''}" data-id="${m.id}" data-si="${si}" data-wi="${wi}" value="${v==null?'':String(v).replace('.',',')}" inputmode="decimal"></td>`});
+        h+=`<td></td></tr>`;
+      });
+    });
+  });
+  h+='</tbody></table>';
+  scroll.innerHTML=h;host.appendChild(scroll);
+  // wire cells
+  scroll.querySelectorAll('.gcell').forEach(c=>{
+    c.onchange=()=>{const m=store.metrics.find(x=>x.id===c.dataset.id);const s=m.series[+c.dataset.si];
+      s.values[+c.dataset.wi]=parseInput(c.value);
+      c.value=s.values[+c.dataset.wi]==null?'':String(s.values[+c.dataset.wi]).replace('.',',');save()};
+    c.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const wi=+c.dataset.wi;
+      const nxt=scroll.querySelector(`.gcell[data-id="${c.dataset.id}"][data-si="${c.dataset.si}"][data-wi="${wi+1}"]`);
+      if(nxt){nxt.focus();nxt.select()}else c.blur()}}
+  });
+  scroll.querySelectorAll('.tgtcell').forEach(c=>{c.onchange=()=>{const m=store.metrics.find(x=>x.id===c.dataset.id);
+    m.target=parseInput(c.value);c.value=m.target==null?'':String(m.target).replace('.',',');save()}});
+  scroll.querySelectorAll('.lc-edit').forEach(b=>b.onclick=()=>openData(b.dataset.id));
+  const ac=scroll.querySelector('#addColBtn');if(ac)ac.onclick=addWeek;
+}
+
+/* ---------- render ---------- */
+function render(){fillPeriodSelectors();renderTabs();const metrics=activeMetrics();
+  document.getElementById('periodLbl').textContent=store.weeks.length?(store.weeks[state.from]+' — '+store.weeks[state.to]):'—';
+  document.getElementById('metricCount').textContent=store.metrics.filter(m=>!m.hidden).length;
+  const table=state.view==='table';
+  document.getElementById('kpis').style.display=table?'none':'';
+  document.getElementById('grid').style.display=table?'none':'';
+  document.getElementById('tableview').classList.toggle('on',table);
+  if(table){renderTable();}
+  else{renderKPIs(metrics);renderGrid(metrics);}
+}
+initControls();render();
+</script>
+</body>
+</html>
